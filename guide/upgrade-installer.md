@@ -10,7 +10,9 @@
 
 1. **拿到新版本安装包**：解压后在原安装目录执行（升级脚本读当前目录的 `static.env` 与 `compose/`）；
 2. **确认版本门槛**：当前版本需 ≥ `v4.2.5`（更早的库需走
-   [清库重建 + 回灌](./upgrade-manual.md#二、4-x-→-5-x-原地升级-推荐-清库重建-回灌-兜底)）；
+   [清库重建 + 回灌](./upgrade-manual.md#二、4-x-→-5-x-原地升级-推荐-清库重建-回灌-兜底)）。
+   **版本号达标不等于结构达标**：判定由升级流程的前置体检给出——`legacy-inplace-capable` 才可原地
+   升级；**5.0.0 ~ 5.0.2 的库当前不支持原地升级**（被判 `legacy-chain`，须重建 + 回灌，有数据损失面）；
 3. **留出窗口**：迁移期间短暂停服；
 4. 建议先看该版本 Release Notes / [升级到 5.0](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/ops/upgrade-5.0.md)
    的变更核对项。
@@ -34,8 +36,8 @@
 | 3 | **数据库备份** | 产物在 `${VOLUME_DIR}/db_backup/`；**备份失败不要跳过** |
 | 4 | **配置备份** | 路径打印在终端：`${VOLUME_DIR}/db_backup/config-<旧版本>-<时间>.conf` |
 | 5 | **PostgreSQL 大版本迁移**（按需） | 见第三节：数据目录 16 → 17 时自动导出 / 重建 / 恢复 |
-| 6 | **迁移前体检 → 原地对齐（按需）→ 账本认领** | 先 `upgrade_check` 判定；若结论是 `legacy-inplace-capable`（按域分表之前的旧库但结构可自动对齐），脚本打印**完整预演**并询问是否执行原地对齐（表改名 / 补列 / 补表 / 引用与账本重写；数据、主键、附件与二开表都保留）；随后 `upgrade_ledger --apply` 认领账本、执行 `migrate` |
-| 7 | **升级后收尾** | 自动执行 `post_upgrade`（账本 / API 前缀平移 / 种子 / 权限点 / 语言包 / 缓存，幂等） |
+| 6 | **迁移前体检 → 原地对齐（按需）→ `migrate`** | 先 `upgrade_check` 判定；若结论是 `legacy-inplace-capable`（按域分表之前的旧库但结构可自动对齐），脚本打印**完整预演**并询问是否执行原地对齐（表改名 / 补列 / 补表 / 引用与账本重写；数据、主键、附件与二开表都保留）；退出码 1 的结论（`legacy-chain` / `legacy-chain-pre-split` / `schema-drift`）会**中止**并打印该结论对应的处置指引；随后执行 `migrate` |
+| 7 | **升级后收尾** | 自动执行 `post_upgrade`（API 前缀平移 / 种子 / 权限点 / 语言包 / 缓存，幂等） |
 | 8 | **启动并健康校验** | 自动执行 `./xadmin.sh start`，等待 `xadmin-server`（及启用的 celery / web）healthy；失败即中止并打印回滚指引 |
 | 9 | 旧镜像清理（可选）+ 完成提示 | **默认保留旧镜像**（离线回滚的唯一退路）；健康校验通过后才询问是否清理 |
 
@@ -68,13 +70,14 @@
 
 升级流程会先跑 `python manage.py upgrade_check`，按结论分流：
 
-| 体检结论 | 脚本行为 |
-|----------|----------|
-| `up-to-date` / `needs-migrate` | 直接继续 `migrate` |
-| `legacy-chain-reconcilable` | 自动先 `upgrade_ledger --apply` 认领账本，再 `migrate` |
-| `legacy-inplace-capable` | **原地对齐**：库停留在按域分表之前（表名仍是 `system_userinfo` 等），但结构差异可自动对齐——脚本先打印预演，确认后执行对齐再 `migrate`（数据、主键、附件、二开表都保留） |
-| `legacy-chain-pre-split` | **中止**：结构差异**无法自动对齐**（有未登记映射的框架表 / 缺列），输出里会列出阻断项 |
-| `legacy-chain` / `schema-drift` | **中止**：迁移链路不匹配或表结构漂移，需人工排查 |
+| 体检结论 | 退出码 | 脚本行为 |
+|----------|--------|----------|
+| `up-to-date` / `needs-migrate` | 0 | 直接继续 `migrate` |
+| `legacy-inplace-capable` | 0 | **原地对齐**：库停留在按域分表之前（表名仍是 `system_userinfo` 等），但结构差异可自动对齐——脚本先打印预演，确认后执行对齐再 `migrate`（数据、主键、附件、二开表都保留） |
+| `legacy-chain-reconcilable` | 0 | 仅作兼容保留（链名不对应任何已发布版本）：按标准流程继续 `migrate`，无需手工认领 |
+| `legacy-chain-pre-split` | 1 | **中止**：结构差异**无法自动对齐**（有未登记映射的框架表 / 缺列），输出里会列出阻断项 |
+| `legacy-chain` | 1 | **中止**：存在不在当前链中的迁移记录（**含全部 5.0.0 ~ 5.0.2 的库**）——须备份 → 清库重建 → 导出 / 回灌（**有数据损失面**） |
+| `schema-drift` | 1 | **中止**：缺表 / 缺列 / 定长 varchar 长度与模型不符，需人工排查；旧版同名迁移的漂移库清库重建 |
 
 **原地对齐怎么工作**：脚本内部先 `legacy_align --probe` 探询（退出码 `0` 需要对齐 / `1` 结构已一致 /
 `2` 有阻断项 / `3` 无法判定），需要时打印 `legacy_align` 的完整预演（改名哪些表、补哪些列、建哪些表、
@@ -90,6 +93,10 @@
 可在服务端 `docs/plans/原地升级立项与方案-2026.10.md` 的映射目录登记后重跑；不便处理时按
 [手动升级 · 4.x → 5.x](./upgrade-manual.md#二、4-x-→-5-x-原地升级-推荐-清库重建-回灌-兜底) 的
 **备份 → 清库重建 → 导出/回灌 → 验收** 执行（导出脚本 `ops/legacy_export.py` 随新版本发布）。
+`legacy-chain`（含 5.0.0 ~ 5.0.2 的库）走同一条重建 + 回灌路径。**重建 + 回灌不是无损迁移**：
+只搬运组织、角色、用户、数据权限、系统与个人配置、附件、公告、消息订阅、字段权限；审批流、
+动态表单、数据集 / 仪表盘 / 报表 / 大屏、任务中心、开放平台配置（PAT / OAuth / Webhook）、
+AI 知识库与会话、聊天记录、登录与操作日志不在搬运面内（原库备份保留，必要时人工迁移）。
 确需强行继续可设 `SKIP_UPGRADE_CHECK=1`，但会得到一个结构不完整的库，**不推荐**。
 
 ## 五、升级后验证
@@ -141,8 +148,8 @@ cp <配置备份文件> /opt/xadmin/config/config.txt
 - **停机窗口**：数据库迁移期间短暂停服，避开业务高峰；
 - **数据卷**：升级不触碰数据卷（数据库 / 媒体文件），仅替换容器与镜像；
 - **PITR 兜底**：若启用 WAL 归档，可在极端情况下按时间点恢复；
-- **跨大版本**：4.x → 5.x 若体检判为 `legacy-chain-pre-split`，请走
-  [手动升级](./upgrade-manual.md) 的重建 + 回灌路径，脚本不会替你重建数据。
+- **跨大版本**：4.x → 5.x 若体检判为 `legacy-chain-pre-split`（或 5.0.0 ~ 5.0.2 的库判 `legacy-chain`），
+  请走 [手动升级](./upgrade-manual.md) 的重建 + 回灌路径，脚本不会替你重建数据（该路径有数据损失面）。
 
 > 服务端权威细节见
 > [docs/ops/deployment-upgrade.md](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/ops/deployment-upgrade.md)

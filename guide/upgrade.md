@@ -6,23 +6,36 @@
 
 | 部署方式 | 库的情况 | 升级方式 | 详细步骤 |
 |----------|----------|----------|----------|
-| 安装器一键部署 | 5.x，或**按域分表之后**的 4.x 库 | 原地升级（脚本自动完成预检 / 备份 / 认领 / 迁移 / 收尾） | [安装器升级（自动）](./upgrade-installer.md) |
-| 安装器一键部署 | **更早的 4.x 库**（表名仍是 `system_userinfo` / `system_uploadfile` 等） | **原地升级（推荐）**：备份 → `INPLACE_ALIGN=1 ./xadmin.sh upgrade vX.Y.Z` → 验收；体检判阻断时才走清库重建 + 回灌 | [手动升级 · 4.x → 5.x](./upgrade-manual.md#二、4-x-→-5-x-原地升级-推荐-清库重建-回灌-兜底) |
+| 安装器一键部署 | 当前基线建出的 5.x 库（或已对齐的库） | 原地升级（脚本自动完成预检 / 备份 / 迁移 / 收尾） | [安装器升级（自动）](./upgrade-installer.md) |
+| 安装器一键部署 | **5.0.0 ~ 5.0.2 的库** | **当前不支持原地升级**：体检判 `legacy-chain`，安装器中止；备份 → 清库重建 → 导出 / 回灌（**有数据损失面**） | [手动升级 · 4.x → 5.x](./upgrade-manual.md#二、4-x-→-5-x-原地升级-推荐-清库重建-回灌-兜底) |
+| 安装器一键部署 | **按域分表之前**的 4.x 库（表名仍是 `system_userinfo` / `system_uploadfile` 等） | 体检判 `legacy-inplace-capable` 时**原地升级**（推荐）：备份 → `INPLACE_ALIGN=1 ./xadmin.sh upgrade vX.Y.Z` → 验收；判 `legacy-chain-pre-split` 时清库重建 + 回灌 | [手动升级 · 4.x → 5.x](./upgrade-manual.md#二、4-x-→-5-x-原地升级-推荐-清库重建-回灌-兜底) |
 | 手工 compose / 源码部署 | 任意 | 原地升级，或重建 + 回灌 | [手动升级（compose / 源码）](./upgrade-manual.md) |
 
-`upgrade_check` 的结论与对应动作：
+`upgrade_check` 的七种结论与对应动作（退出码 `0` = 可继续，`1` = 需人工介入）：
 
-| 结论 | 含义 | 动作 |
-|------|------|------|
-| `up-to-date` | 迁移记录与表结构都与当前代码一致 | 无需处理 |
-| `needs-migrate` | 存在待应用迁移（含全新空库） | 执行 `migrate` |
-| `legacy-chain-reconcilable` | 等价链的库，迁移账本待认领 | `upgrade_ledger --apply` → `migrate` |
-| `legacy-chain-pre-split` | 库结构停留在**按域分表之前**（旧表名、列集更少） | **不要 migrate**，走清库重建 + 回灌 |
-| `legacy-chain` / `schema-drift` | 其他旧链路 / 表结构漂移 | 人工排查，通常也需要清库重建 |
+| 结论 | 退出码 | 含义 | 动作 |
+|------|--------|------|------|
+| `up-to-date` | 0 | 迁移记录与表结构都与当前代码一致 | 无需处理 |
+| `needs-migrate` | 0 | 存在待应用迁移（含全新空库） | 执行 `migrate` → `post_upgrade` |
+| `legacy-inplace-capable` | 0 | 按域分表之前的旧库，结构差异可自动对齐 | `legacy_align` 先预演再 `--apply` → 复检 → `migrate` |
+| `legacy-chain-reconcilable` | 0 | 仅作兼容保留（链名不对应任何已发布版本） | 按标准流程升级；无需手工认领 |
+| `schema-drift` | 1 | 缺表 / 缺列，或定长 varchar 长度与模型不符 | 人工排查；旧版同名迁移的漂移库清库重建 |
+| `legacy-chain-pre-split` | 1 | 按域分表之前的旧库，且存在阻断项 | 处理阻断项，或清库重建 + 回灌 |
+| `legacy-chain` | 1 | 存在不在当前链中的迁移记录（**含全部 5.0.0 ~ 5.0.2 库**） | 清库重建 + 回灌（有数据损失面） |
 
-> 为什么更早的 4.x 库不能原地升级：5.0 起按域划分了表名（用户 / 文件 / 日志 / 任务分别落到
-> `identity_*` / `file_*` / `audit_*` / `task_*`），而账本认领只写迁移记录、不会重命名表与补列；
-> 且 4.x 的 PG 数据目录（16）与 5.0 的镜像（`pgvector:pg17`）大版本不兼容。
+> **为什么 5.0.x 的库不能原地升级**：最近一轮迁移整理把各业务 app 的 `0001_initial` /
+> `0002_initial` **按原文件名原地重写**（列定义与新增表 / 列都变了）。Django 按迁移名判定「已应用」，
+> 旧库里重写后的迁移永远不会执行——`migrate` 不报错，结构却停在旧版。判定与处置以
+> `upgrade_check` 的结论为准，不要按版本号自行判断。
+>
+> **为什么按域分表之前的旧库可以原地升级**：它们与当前结构的差异是「表改名 + 补列 + 补表」，
+> 可由结构对齐器自动收敛；只有存在阻断项（未登记映射）时才走清库重建 + 回灌。另外 4.x 的 PG
+> 数据目录（16）与 5.0 的镜像（`pgvector:pg17`）大版本不兼容，安装器会自动做数据目录迁移。
+>
+> ⚠️ **重建 + 回灌不是无损迁移**：只搬运组织、角色、用户、数据权限、系统与个人配置、附件、公告、
+> 消息订阅、字段权限；审批流、动态表单、数据集 / 仪表盘 / 报表 / 大屏、任务中心、开放平台配置
+> （PAT / OAuth / Webhook）、AI 知识库与会话、聊天记录、登录与操作日志不在搬运面内——重建前须
+> 评估去留（原库备份保留，必要时人工迁移）。
 
 ## 二、两种方式都要做的准备
 
@@ -41,12 +54,13 @@
 > 的大版本，逐项变更见服务端 [CHANGELOG](https://github.com/nineaiyu/xadmin-server/blob/dev/CHANGELOG.md)、
 > 完整升级步骤见 [升级到 5.0](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/ops/upgrade-5.0.md)。
 
-1. **迁移链合并与账本认领**：各业务 app 的分散迁移收敛为初始迁移，**与「按域分表之后」的 4.x 链
-   逐行等价**（更早的库表名与列集都不同，不在等价范围内，需清库重建 + 回灌）。
-   等价链的升级路径 = 体检（`upgrade_check`，预期 `legacy-chain-reconcilable`）→ 认领
-   （`upgrade_ledger --apply`）→ `migrate`（预期 `No migrations to apply`）→ `post_upgrade`。
-   安装器已把这几步串进 `./xadmin.sh upgrade`；更早版本的库按
-   [手动升级 · 重建与回灌](./upgrade-manual.md#二、4-x-→-5-x-原地升级-推荐-清库重建-回灌-兜底) 执行。
+1. **迁移链合并（历史）与当前基线重建**：5.0 把各业务 app 的分散迁移收敛为初始迁移，发布当时与
+   「按域分表之后」的 4.x 链逐行等价；**之后的基线重建（2026-10-29）把同名迁移原地重写**，
+   等价关系不再成立——5.0.0 ~ 5.0.2 的库当前不支持原地升级（清库重建 + 回灌，有数据损失面）。
+   当前升级路径统一 = 体检（`upgrade_check`）→ 按结论处置（`migrate`，或 `legacy_align` 原地对齐，
+   或重建 + 回灌）→ `post_upgrade`。安装器已把体检 / 对齐 / 迁移 / 收尾串进 `./xadmin.sh upgrade`；
+   账本认领（`upgrade_ledger --apply`）自基线重建起对任何存量库为 no-op，**不是升级步骤**。
+   逐步命令见 [手动升级 · 4.x → 5.x](./upgrade-manual.md#二、4-x-→-5-x-原地升级-推荐-清库重建-回灌-兜底)。
 2. **新增权限点**：`availableForms:FormMySubmission`、`resubmit:FormMySubmission`、
    `submit:FormMySubmission`、`urge:SystemApprovalInstance` 等已写入种子，`post_upgrade` 会补齐。
    - `available-forms` 与 list 权限同口径：存量角色未重新授权也能正常填报；
