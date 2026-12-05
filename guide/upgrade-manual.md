@@ -9,7 +9,7 @@
 > | 你的库 | 升级方式 | 本章节 |
 > |--------|----------|--------|
 > | 当前基线建出的 5.x 库 | 原地升级（换代码 + 迁移） | [一、原地升级](#一、原地升级) |
-> | **5.0.0 ~ 5.0.2 的库** | **当前不支持原地升级**：清库重建 + 回灌（**有数据损失面**） | [二、4.x → 5.x：清库重建 + 回灌](#二、4-x-→-5-x-原地升级-推荐-清库重建-回灌-兜底) |
+> | **5.0.0 ~ 5.0.2 的库** | **原地升级**（体检判 `legacy-inplace-capable`，数据保留） | [二、4.x → 5.x：原地升级 / 重建](#二、4-x-→-5-x-原地升级-推荐-清库重建-回灌-兜底) |
 > | 按域分表之前的 4.x 库（表名还是 `system_userinfo` 等） | **原地升级（推荐）**，前提是体检判 `legacy-inplace-capable`；判阻断时清库重建 + 回灌 | [二、4.x → 5.x：原地升级 / 重建](#二、4-x-→-5-x-原地升级-推荐-清库重建-回灌-兜底) |
 
 ## 一、原地升级
@@ -24,7 +24,7 @@ git fetch --tags && git checkout <目标版本 tag>
 docker compose run --rm --entrypoint bash server -c "python manage.py upgrade_check"
 #    up-to-date / needs-migrate        → 直接下一步
 #    legacy-chain-reconcilable         → 兼容判定，同标准流程（无需手工认领）
-#    legacy-inplace-capable            → 转第二节原地对齐
+#    legacy-inplace-capable            → 转第二节原地对齐（切分前 4.x 与 5.0.x 都适用）
 #    legacy-chain-pre-split / legacy-chain / schema-drift → 中止，转第二节（重建 + 回灌）
 
 # 2) 迁移 + 收尾（post_upgrade 幂等：种子 / 语言包 / 缓存 / 权限扫描）
@@ -68,10 +68,11 @@ Redis 7.4 → 8.10 的数据目录兼容，无需处置；数据量很大时可�
 （表改名 / 补列 / 补表 / 内容类型与存量引用重指 / 迁移账本重写），**数据、主键、UUID、附件与二开表
 全部保留**，不需要清库重建；PostgreSQL 16 → 17 的数据目录由安装器自动迁移。
 
-> **5.0.0 ~ 5.0.2 的库当前不支持原地升级**：最近一轮迁移整理把各业务 app 的 `0001_initial` /
+> **5.0.0 ~ 5.0.2 的库同样原地升级**：最近一轮迁移整理把各业务 app 的 `0001_initial` /
 > `0002_initial` 按原文件名原地重写（列定义与新增表 / 列都变了），Django 按迁移名判定「已应用」，
-> 重写后的迁移永远不会执行——体检会判 `legacy-chain`。请直接走下面的「兜底路径：清库重建 + 回灌」，
-> 该路径**有数据损失面**（见该节说明）。
+> 重写后的迁移永远不会执行——体检会判 `legacy-inplace-capable`。对齐器补齐可枚举差异
+> （补列 / 补表 / 删旧列与旧唯一约束 / 安全扩宽 / 补索引与外键 / 账本重写），数据与主键保留；
+> 走下面的「原地升级」小节即可。只有无法自动对齐的库（判 `legacy-chain`）才用「兜底路径」。
 
 ### 原地升级（安装器一键，已验证）
 
@@ -117,8 +118,8 @@ python manage.py post_upgrade`。另外 5.x 的菜单/字段权限**按角色**�
 
 ### 兜底路径：清库重建 + 回灌
 
-原地升级被判**阻断**（体检输出 `legacy-chain-pre-split` 且列了阻断项）、**5.0.0 ~ 5.0.2 的库**
-（判 `legacy-chain`，当前不支持原地升级）、或结构已被人为破坏时，走下面的重建路径。注意它对二开不友好：
+原地升级被判**阻断**（体检输出 `legacy-chain-pre-split` 且列了阻断项）、判 `legacy-chain`
+（无法自动对齐：游离记录来自未知 app / 阻断项）、或结构已被人为破坏时，走下面的重建路径。注意它对二开不友好：
 二开 app 的旧迁移引用需人工改写、二开表物理文件不随库搬运。
 
 > ⚠️ **回灌不是无损迁移**：只搬运组织、角色、用户、数据权限、系统与个人配置、附件、公告、消息订阅、
@@ -276,7 +277,7 @@ python ops/legacy_export.py --dsn "postgresql://..." --output /tmp/xadmin-legacy
 | 用旧密码登录失败 | 确认导出包含 `users` 实体、回灌后未改过该账号密码；PBKDF2 / argon2 哈希都支持 |
 | 回灌提示「加密设置 N 项未搬运取值」 | 这类设置的密文由旧库 `SECRET_KEY` 签发，换库后无法解密；记录本身已建（含分类与开关），请在设置页重新填写取值。若沿用相同 `SECRET_KEY`，也可选择不删除旧值后手工核对 |
 | 数据都在但 ID / 时间戳变了 | 预期：库重建后主键与时间戳由新库生成，按自然键核对 |
-| 想要「原地升级」并保留原 UUID / 时间戳 | **已具备，但只适用于按域分表之前的旧库**（体检须判 `legacy-inplace-capable`）：服务端 `docs/plans/原地升级立项与方案-2026.10.md`（决策 `docs/adr/ADR-094-inplace-upgrade-for-legacy-libraries.md`、口径 `docs/adr/ADR-103-migration-baseline-rebuild-and-upgrade-paths.md`）用「同库结构对齐」替代清库重建——表改名 / 补列 / 补表 / 内容类型与存量引用重指 / 账本重写，数据、主键、附件与二开表都保留；安装器已接线（体检判 `legacy-inplace-capable` 时先预演再执行），也可手动跑 `python manage.py legacy_align --dsn "<旧库连接串>" --tag <旧版本 tag>` 看预演。二开 app 的旧引用用 `python manage.py legacy_rewrite_app_refs --app-path <你的 app> --tag <旧版本 tag>` 改写。**5.0.0 ~ 5.0.2 的库当前不支持原地升级**，只能重建 + 回灌（有数据损失面）。**升级前务必备份**；真实客户库建议先看体检判定与阻断项 |
+| 想要「原地升级」并保留原 UUID / 时间戳 | **已具备，适用于按域分表之前的 4.x 库与 5.0.0 ~ 5.0.2 的库**（体检须判 `legacy-inplace-capable`）：服务端 `docs/plans/原地升级立项与方案-2026.10.md`（决策 `docs/adr/ADR-094-inplace-upgrade-for-legacy-libraries.md`、口径 `docs/adr/ADR-103-migration-baseline-rebuild-and-upgrade-paths.md`）用「同库结构对齐」替代清库重建——表改名 / 补列 / 补表 / 内容类型与存量引用重指 / 账本重写，数据、主键、附件与二开表都保留；安装器已接线（体检判 `legacy-inplace-capable` 时先预演再执行），也可手动跑 `python manage.py legacy_align --dsn "<旧库连接串>" --tag <旧版本 tag>` 看预演。二开 app 的旧引用用 `python manage.py legacy_rewrite_app_refs --app-path <你的 app> --tag <旧版本 tag>` 改写。只有无法自动对齐的库（判 `legacy-chain`）才重建 + 回灌（有数据损失面）。**升级前务必备份**；真实客户库建议先看体检判定与阻断项 |
 
 > 服务端权威细节（判定实现、迁移账本、回灌工具的字段映射）见
 > [docs/ops/upgrade-stock.md](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/ops/upgrade-stock.md)
