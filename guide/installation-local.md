@@ -222,16 +222,16 @@ cd /data/xadmin/
 git clone https://github.com/nineaiyu/xadmin-client.git
 ```
 
-## 11. 安装 Node 24 环境与 pnpm
+## 11. 安装 Node 26 环境与 pnpm
 ```shell
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 ```
 
 ```shell
 source ~/.bashrc
-nvm install 24
-node -v # 应输出 v24.20.0（与仓库 .nvmrc 一致；最低要求 Node >= 24，见 package.json 的 engines）。
-corepack enable pnpm
+nvm install 26
+node -v # 应输出 v26.14.0（与仓库 .nvmrc 一致；最低要求 Node >= 26，见 package.json 的 engines）。
+npm install -g pnpm@11.25.0 # Node 25+ 不再自带 corepack，改用 npm 钉版安装 pnpm
 pnpm -v
 ```
 

@@ -15,13 +15,13 @@ xadmin-server 是基于Python环境开发，建议使用 ```Python3.14``` 进行
 
 ```
 python >=3.14
-nodejs >=24（与客户端 package.json 的 engines 一致）
+nodejs >=26（与客户端 package.json 的 engines 一致）
 pnpm >=11
 redis >=6
 mariadb > 10.5 或 mysql > 8.0 | postgresql 17
 ```
 
-> 上表为**最低要求**；官方镜像实际运行版本更高（如后端镜像 Python 3.14.x、前端构建镜像 Node 24.x），
+> 上表为**最低要求**；官方镜像实际运行版本更高（如后端镜像 Python 3.14.x、前端构建镜像 Node 26.x），
 > 以 `Dockerfile` / `Dockerfile-base` 与发布镜像为准。
 
 ## 支持的数据库
@@ -205,11 +205,11 @@ git clone https://github.com/nineaiyu/xadmin-client.git
 cd xadmin-client
 git checkout <目标版本 tag>   # 与后端 tag 保持一致
 
-# Node >= 24 与 pnpm >= 11（nvm 安装见下）
+# Node >= 26 与 pnpm >= 11（nvm 安装见下）
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 source ~/.bashrc
-nvm install 24
-corepack enable pnpm
+nvm install 26
+npm install -g pnpm@11.25.0 # Node 25+ 不再自带 corepack
 
 pnpm install --frozen-lockfile
 pnpm build    # 产物在 dist/
@@ -220,8 +220,8 @@ pnpm build    # 产物在 dist/
 ```shell
 cd /data/xadmin/xadmin-client
 docker run --rm -v ./:/app -e TZ=Asia/Shanghai \
-    registry.cn-beijing.aliyuncs.com/nineaiyu/node:24.20.0-slim \
-    sh -c "corepack enable && corepack prepare pnpm@11.25.0 --activate && pnpm install --frozen-lockfile && pnpm build"
+    registry.cn-beijing.aliyuncs.com/nineaiyu/node:26.14.0-slim \
+    sh -c "npm install -g pnpm@11.25.0 && cd /app && pnpm install --frozen-lockfile && pnpm build"
 ```
 
 ### 7. 方式 A：官方 xadmin-web 镜像部署【步骤 7 / 8 / 9 任选其一】

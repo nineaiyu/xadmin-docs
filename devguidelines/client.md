@@ -1,6 +1,6 @@
 # 客户端开发不限平台
 
-> 环境要求以仓库为准：Node **≥ 24**（`.nvmrc` 为 v24.20.0）、pnpm **≥ 11**；完整步骤与门禁清单见
+> 环境要求以仓库为准：Node **≥ 26**（`.nvmrc` 为 v26.14.0）、pnpm **≥ 11**（Node 25+ 不自带 corepack，用 `npm i -g pnpm@11.25.0` 安装）；完整步骤与门禁清单见
 > [xadmin-client README](https://github.com/nineaiyu/xadmin-client/blob/dev/README.md)。
 
 ## 0. 环境准备
