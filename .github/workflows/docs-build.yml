@@ -12,14 +12,14 @@ jobs:
     name: VitePress build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Nodejs
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
 
-      - uses: pnpm/action-setup@v3
+      - uses: pnpm/action-setup@v6
         name: Install pnpm
         with:
           version: 11
@@ -33,21 +33,21 @@ jobs:
         run: pnpm docs:build
 
       - name: Checkout server (link / reference gate script)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: nineaiyu/xadmin-server
           ref: dev
           path: xadmin-server
 
       - name: Checkout installer (scripts/*.sh 引用的归属仓)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: nineaiyu/xadmin-installer
           ref: main
           path: xadmin-installer
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
 
@@ -63,20 +63,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout docs (this repo)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: xadmin-docs
 
       - name: Checkout server (fact sources + checker script)
         # 事实源与校验脚本在 xadmin-server 仓库（单仓检出守卫由脚本内部处理）
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: nineaiyu/xadmin-server
           ref: dev
           path: xadmin-server
 
       - name: Checkout client (node / pnpm version facts)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: nineaiyu/xadmin-client
           ref: dev
@@ -84,14 +84,14 @@ jobs:
 
       - name: Checkout installer (upgrade baseline fact source)
         # 站点与手册里的「版本门槛 vX.Y.Z」事实源 = 安装器 scripts/7_upgrade.sh 的 required_version
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: nineaiyu/xadmin-installer
           ref: main
           path: xadmin-installer
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
 
