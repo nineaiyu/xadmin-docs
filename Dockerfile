@@ -9,8 +9,10 @@ ARG VERSION
 COPY . .
 
 # 版本入参归一化 v 前缀（与 build.sh 同口径）：镜像 tag 不含 v，文档命令形态带 v，
-# 不归一化会在 workflow 改传带 v 版本时产出 vvX.Y.Z
-RUN sed -i "s@VERSION=.*@VERSION=v${VERSION/v/}@" guide/demo.md
+# 不归一化会在 workflow 改传带 v 版本时产出 vvX.Y.Z。
+# 必须用 POSIX 参数展开 ${VERSION#v}：Dockerfile 的 RUN 走 /bin/sh（dash），
+# bash 专属的 ${VERSION/v/} 会以 "Bad substitution" 直接中断镜像构建
+RUN sed -i "s@VERSION=.*@VERSION=v${VERSION#v}@" guide/demo.md
 
 RUN pnpm install --frozen-lockfile && pnpm run docs:build
 
