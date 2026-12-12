@@ -35,7 +35,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: nineaiyu/xadmin-server
-          ref: dev
+          ref: main
           path: xadmin-server
 
       - name: Checkout installer (scripts/*.sh 引用的归属仓)
@@ -71,14 +71,14 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: nineaiyu/xadmin-server
-          ref: dev
+          ref: main
           path: xadmin-server
 
       - name: Checkout client (node / pnpm version facts)
         uses: actions/checkout@v7
         with:
           repository: nineaiyu/xadmin-client
-          ref: dev
+          ref: main
           path: xadmin-client
 
       - name: Checkout installer (upgrade baseline fact source)
