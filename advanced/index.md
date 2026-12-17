@@ -11,12 +11,15 @@
 | [第三方存储](./storages) | 阿里云 OSS / MinIO（S3 兼容）接入 |
 | [表单上传协议（FormData v1）](./form-data-upload) | multipart 键格式契约（前端请求构造 / 后端解析） |
 | [功能裁剪（模块化）](./module-trim) | 三级分层 / 发行预设 / 六层裁剪 |
+| [二开插件（不改宿主源码）](./plugin) | 三步插件主路径：`xadmin package create --template` → `xadmin dev` 本地调试 → `xadmin package install` / `xadmin runtime` 托管与热更新 → 稳定 SDK 与扩展点 |
+| [二开任务处方索引](./recipes) | 按「我要做什么 → 去哪篇 / 哪一节」编排的二开索引：加字段 / 加按钮 / 列表页 / 表单弹层 / 审批接入与回写 / AI 动作 / 导入导出 / 权限与菜单 / 插件 / 测试门禁 |
 
 ## 按主题查权威文档（xadmin-server/docs）
 
 | 主题 | 文档 |
 |------|------|
 | **二开主线（先读这四篇）** | [30 分钟第一个模块](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/guide/first-module-30min.md) · [扩展处方集（23 条）](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/guide/recipes.md) · [组件手册](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/architecture/component-handbook.md) · [框架能力速查](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/architecture/framework-cookbook.md) |
+| **二开插件（独立分发）** | [15 分钟插件主路径](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/guide/plugin-15min.md) · [插件机制与边界](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/guide/plugin-development.md) · [示例分发包](https://github.com/nineaiyu/xadmin-server/blob/dev/examples/plugins/xadmin-demo-plugin/README.md) |
 | 架构总览 / 选型 | [overview.md](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/architecture/overview.md) · [方案选型与对比.md](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/architecture/%E6%96%B9%E6%A1%88%E9%80%89%E5%9E%8B%E4%B8%8E%E5%AF%B9%E6%AF%94.md) |
 | 元数据协议 | [metadata-protocol.md](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/architecture/metadata-protocol.md) |
 | 三层权限（API/菜单 / 数据 / 字段） | [permission.md](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/architecture/permission.md) |

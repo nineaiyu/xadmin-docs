@@ -38,7 +38,9 @@
    平时发版不需要手改**）；`guide/upgrade-installer.md` 与 `problem/installer.md` 的升级版本
    门槛（事实源：installer `scripts/7_upgrade.sh` 的 `required_version`）；
    `devguidelines/client.md` 的 Node/pnpm 要求、`example/new-app-test.md` 的
-   `--cov-fail-under=`、`guide/installation-{local,docker}.md` 的 Python 版本。
+   `--cov-fail-under=`、`guide/installation-{local,docker}.md` 的 Python 版本，
+   以及 `guide/installation-docker.md` 方式 A 的 `image: nineaiyu/xadmin-web:X.Y.Z`
+   （事实源 `const:VERSION`——该 tag 由各仓 tag 构建产出，写死过期补丁号读者就拉不到镜像）。
 4. **新增页面三步 + CI 硬门禁**：① 放进对应目录；② 挂进 `.vitepress/config.mts` 侧栏
    （`check_docs_site_nav.py` 拦孤儿页面）；③ 跑构建 + `check_docs_site_links.py`
    （锚点级死链与跨仓路径引用，vitepress 自身不校验 `#fragment`）。
@@ -49,7 +51,8 @@
    「最小跳版修复线」（vite / esbuild 等），仅范围内升级，升完必须 `pnpm docs:build` 验证，
    上游包含修复后删除条目（pnpm 11 起 overrides 只认这个文件）。
 7. **版本示例不写死旧版本**：升级/安装命令里的版本号统一写成 `vX.Y.Z` 占位或当前发布版本
-   （与 server `const.py` 一致）；`check_doc_facts` 只守护升级门槛，不守护示例版本。
+   （与 server `const.py` 一致）；`check_doc_facts` 守护升级门槛与 `xadmin-web` 镜像 tag，
+   其余示例版本不在其覆盖内。
    新增/修改示例时不要写死即将过期的补丁版本号。
 8. **站点 nginx 安全头**：`nginx.conf` 已在 server 级声明 `server_tokens off` /
    `X-Content-Type-Options` / `Referrer-Policy`；新增头同样集中写在 server 级，改完用

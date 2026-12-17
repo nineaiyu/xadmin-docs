@@ -130,7 +130,7 @@ mkdir -pv /data/xadmin/
 cd /data/xadmin/
 git clone https://github.com/nineaiyu/xadmin-server.git
 cd xadmin-server
-git checkout <目标版本 tag>   # 建议锁定版本（如 v5.0.2）；省略则用默认分支最新代码
+git checkout <目标版本 tag>   # 建议锁定版本（如 v5.1.1）；省略则用默认分支最新代码
 ```
 
 ### 2. 一条命令生成配置
@@ -235,7 +235,7 @@ docker run --rm -v ./:/app -e TZ=Asia/Shanghai \
 ```yaml
 services:
   xadmin-web:
-    image: nineaiyu/xadmin-web:5.0.2        # 与后端版本保持一致
+    image: nineaiyu/xadmin-web:5.1.1        # 与后端版本保持一致
     container_name: xadmin-web
     restart: always
     environment:

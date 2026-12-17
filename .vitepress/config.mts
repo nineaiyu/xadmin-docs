@@ -146,6 +146,14 @@ export default defineConfig({
                     {
                         text: '功能裁剪（模块化）',
                         link: '/advanced/module-trim'
+                    },
+                    {
+                        text: '二开插件（不改宿主源码）',
+                        link: '/advanced/plugin'
+                    },
+                    {
+                        text: '二开任务处方索引',
+                        link: '/advanced/recipes'
                     }
                 ]
             },{
@@ -154,6 +162,10 @@ export default defineConfig({
                     {
                         text: '组件库总览',
                         link: '/components/'
+                    },
+                    {
+                        text: '组件最小可用示例（二开向）',
+                        link: '/components/quick-start'
                     },
                     {
                         text: '页面容器与数据展示',
