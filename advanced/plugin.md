@@ -269,7 +269,12 @@ HTTP 状态 `XADM-PKG-301` → 404、`XADM-PKG-409` → 409、其余失败 → 4
   不影响其它插件。`disable` 保留数据与目录；`upgrade` 覆盖落盘失败不触碰旧目录。
 - **前端扩展**：`src/extensions/<目录>/` 为前端页面与扩展贡献落点；`@xadmin/sdk`（兼容别名 `@/sdk/plugin`）
   提供 runtime 扩展加载 / 热重载（`reloadRuntimeExtension(id)`、`unloadRuntimeExtension(id)`，新版本完整成功后才替换旧版本）
-  与动态扩展点（`defineExtensionPoint` / `registerExtensionPoint` / `invokeExtensionPoint`），扩展错误码 `XADM-EXT-001~008`。
+  与动态扩展点（`defineExtensionPoint` / `registerExtensionPoint` / `invokeExtensionPoint`），扩展错误码 `XADM-EXT-001~009`。
+
+### 已知限制与遗留待办
+
+进程内沙箱超时不能强杀线程、`subprocess` 持久 worker 无宿主 `PluginContext` 注册面、全文件快照上限（单文件 2 MB / 1000 个 / 总 16 MB）、隔离导入下 `importlib` 动态导入仍走宿主标准导入、watcher 为轮询且多进程状态文件无跨进程互斥锁、前端动态 `import()` 与样式注入不可中断、配置 Schema 仅后端覆盖（前端自动渲染设置表单未实现）、`@xadmin/sdk` 尚未发布 npm 等边界，以及专项实机验证结论与待决策项，统一收口在
+[插件框架已知限制、验证边界与遗留待办](https://github.com/nineaiyu/xadmin-server/blob/dev/docs/guide/plugin-limitations-and-roadmap.md)。
 
 ## 五、最小后端 `plugin.py` 示例
 
