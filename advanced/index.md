@@ -11,7 +11,13 @@
 | [第三方存储](./storages) | 阿里云 OSS / MinIO（S3 兼容）接入 |
 | [表单上传协议（FormData v1）](./form-data-upload) | multipart 键格式契约（前端请求构造 / 后端解析） |
 | [功能裁剪（模块化）](./module-trim) | 三级分层 / 发行预设 / 六层裁剪 |
-| [二开插件（不改宿主源码）](./plugin) | 三步插件主路径：`xadmin package create --template` → `xadmin dev` 本地调试 → `xadmin package install` / `xadmin runtime` 托管与热更新 → 稳定 SDK 与扩展点 |
+| [二开插件（不改宿主源码）](./plugin) | 插件开发者专区入口：按角色选最短路径 + 15 分钟主路径 + 模板矩阵 + 权限 / 信任 / 签名 / 严格模式 + 错误码 |
+| [快速上手（15 分钟）](./plugin/quickstart) | `fullstack-runtime` 从生成 → 本地校验 → 构建前端 → 统一归档 → 安装 / 授权 → 验收；零宿主命令与 `dev up` 最小运行时 |
+| [开发规范与清单字段](./plugin/development) | `xadmin.json` v2、`plugin.py` 契约（`inprocess` / `subprocess`）、`PluginContext`、路由 / 菜单 / 存储 / 种子、扩展点与前端贡献 |
+| [信任、授权与隔离](./plugin/security) | 信任等级与严格模式、授权账本与撤销收敛、worker 隔离与 bwrap 最小绑定、本地完整性、路由权限、深度校验与供应链 |
+| [打包分发与运维](./plugin/distribution) | `.xadminpkg` 打包签名、离线介质、安装 / 升级 / 回滚 / 卸载与 HTTP 端点、出箱运维、兼容矩阵 / watch 预算 / 发布流水线 |
+| [API / CLI / 错误码速查](./plugin/api-reference) | SDK 导出、CLI 命令、HTTP 端点、9 个标准扩展点（执行策略）、问题码与环境变量 |
+| [排障与边界（FAQ）](./plugin/faq) | 按现象查原因与处置；`inprocess` vs `subprocess`、严格模式、签名、授权收敛、制品形态等常见疑问 |
 | [二开任务处方索引](./recipes) | 按「我要做什么 → 去哪篇 / 哪一节」编排的二开索引：加字段 / 加按钮 / 列表页 / 表单弹层 / 审批接入与回写 / AI 动作 / 导入导出 / 权限与菜单 / 插件 / 测试门禁 |
 
 ## 按主题查权威文档（xadmin-server/docs）

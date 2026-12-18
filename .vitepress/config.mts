@@ -149,7 +149,15 @@ export default defineConfig({
                     },
                     {
                         text: '二开插件（不改宿主源码）',
-                        link: '/advanced/plugin'
+                        link: '/advanced/plugin',
+                        items: [
+                            { text: '快速上手（15 分钟）', link: '/advanced/plugin/quickstart' },
+                            { text: '开发规范与清单字段', link: '/advanced/plugin/development' },
+                            { text: '信任、授权与隔离', link: '/advanced/plugin/security' },
+                            { text: '打包分发与运维', link: '/advanced/plugin/distribution' },
+                            { text: 'API / CLI / 错误码速查', link: '/advanced/plugin/api-reference' },
+                            { text: '排障与边界（FAQ）', link: '/advanced/plugin/faq' }
+                        ]
                     },
                     {
                         text: '二开任务处方索引',
